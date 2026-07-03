@@ -393,6 +393,14 @@ export type Database = {
         Args: { p_amount: number; p_type: string }
         Returns: number
       }
+      get_best_sellers: {
+        Args: never
+        Returns: {
+          name: string
+          quantity: number
+          revenue: number
+        }[]
+      }
       process_pos_sale: {
         Args: { p_items: Json; p_paid: number }
         Returns: string
