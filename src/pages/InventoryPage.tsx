@@ -211,30 +211,38 @@ const InventoryPage = () => {
     if (!deleteTarget || !user) return;
     const product = deleteTarget;
     setDeleteTarget(null);
-    await supabase.from('products').delete().eq('id', product.id);
+    const { error } = await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', product.id);
+    if (error) { toast.error(error.message); return; }
     load();
-    toast.success(`"${product.name}" deleted`, {
+    toast.success(`"${product.name}" moved to trash`, {
       action: {
         label: 'Undo',
         onClick: async () => {
-          await supabase.from('products').insert({
-            user_id: user.id,
-            name: product.name,
-            brand: product.brand,
-            category: product.category || '',
-            stock: product.stock,
-            buying_price: product.buying_price,
-            selling_price: product.selling_price,
-            image_url: product.image_url,
-            package_type: product.package_type,
-            size_value: product.size_value,
-          });
+          await supabase.from('products').update({ deleted_at: null }).eq('id', product.id);
           load();
           toast.success(`"${product.name}" restored`);
         },
       },
       duration: 6000,
     });
+  };
+
+  const handleRestore = async (id: string, name: string) => {
+    const { error } = await supabase.from('products').update({ deleted_at: null }).eq('id', id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`"${name}" restored`);
+    loadTrash();
+    load();
+  };
+
+  const handlePermanentDelete = async () => {
+    if (!permanentDeleteTarget) return;
+    const p = permanentDeleteTarget;
+    setPermanentDeleteTarget(null);
+    const { error } = await supabase.from('products').delete().eq('id', p.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`"${p.name}" permanently deleted`);
+    loadTrash();
   };
 
   const handleDuplicate = async (p: Product) => {
