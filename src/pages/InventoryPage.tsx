@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Plus, Pencil, Trash2, X, Search, Filter, Tag, CheckSquare, MoveRight, ChevronDown, Clock, ImagePlus, Loader2, Globe, Copy, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Filter, Tag, CheckSquare, MoveRight, ChevronDown, Clock, ImagePlus, Loader2, Globe, Copy, AlertTriangle, Archive, RotateCcw } from 'lucide-react';
 import { useInventoryTracking } from '@/hooks/useInventoryTracking';
 import WebImagePicker from '@/components/WebImagePicker';
 import { Button } from '@/components/ui/button';
