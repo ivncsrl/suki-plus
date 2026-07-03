@@ -38,7 +38,7 @@ interface Product {
 interface HistoryEntry {
   id: string;
   product_id: string;
-  change_type: 'price' | 'restock';
+  change_type: 'price' | 'restock' | 'delete' | 'restore';
   old_buying_price: number | null;
   new_buying_price: number | null;
   old_selling_price: number | null;
