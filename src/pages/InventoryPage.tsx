@@ -83,11 +83,20 @@ const InventoryPage = () => {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showWebPicker, setShowWebPicker] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [showTrash, setShowTrash] = useState(false);
+  const [trash, setTrash] = useState<Array<Product & { deleted_at: string }>>([]);
+  const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<(Product & { deleted_at: string }) | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase.from('products').select('*').eq('user_id', user.id).order('name');
+    const { data } = await supabase.from('products').select('*').eq('user_id', user.id).is('deleted_at', null).order('name');
     setProducts((data || []).map(p => ({ ...p, buying_price: Number(p.buying_price), selling_price: Number(p.selling_price) })) as Product[]);
+  }, [user]);
+
+  const loadTrash = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase.from('products').select('*').eq('user_id', user.id).not('deleted_at', 'is', null).order('deleted_at', { ascending: false });
+    setTrash((data || []).map(p => ({ ...p, buying_price: Number(p.buying_price), selling_price: Number(p.selling_price) })) as any);
   }, [user]);
 
   useEffect(() => { load(); }, [load]);
