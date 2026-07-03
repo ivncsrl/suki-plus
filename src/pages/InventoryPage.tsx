@@ -311,29 +311,50 @@ const InventoryPage = () => {
     const entries = historyByProduct[productId];
     if (!entries) return <p className="text-[11px] text-muted-foreground italic">Loading history...</p>;
     const priceChanges = entries.filter(e => e.change_type === 'price');
+    const lifecycle = entries.filter(e => e.change_type === 'delete' || e.change_type === 'restore');
     return (
-      <div className="text-[11px]">
-        <div className="flex items-center gap-1.5 mb-1.5">
-          <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-          <p className="font-semibold text-foreground">Price Changes</p>
+      <div className="text-[11px] space-y-3">
+        <div>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+            <p className="font-semibold text-foreground">Price Changes</p>
+          </div>
+          {priceChanges.length === 0 ? (
+            <p className="text-muted-foreground italic pl-5">No changes yet</p>
+          ) : (
+            <ul className="space-y-1 pl-5 list-disc marker:text-muted-foreground">
+              {priceChanges.slice(0, 5).map(e => (
+                <li key={e.id}>
+                  <span className="text-muted-foreground">{formatRelative(e.created_at)}: </span>
+                  {e.old_selling_price !== e.new_selling_price && (
+                    <span>Sell {peso(Number(e.old_selling_price))} → <span className="font-semibold">{peso(Number(e.new_selling_price))}</span></span>
+                  )}
+                  {e.old_selling_price !== e.new_selling_price && e.old_buying_price !== e.new_buying_price && <span>, </span>}
+                  {e.old_buying_price !== e.new_buying_price && (
+                    <span>Buy {peso(Number(e.old_buying_price))} → <span className="font-semibold">{peso(Number(e.new_buying_price))}</span></span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {priceChanges.length === 0 ? (
-          <p className="text-muted-foreground italic pl-5">No changes yet</p>
-        ) : (
-          <ul className="space-y-1 pl-5 list-disc marker:text-muted-foreground">
-            {priceChanges.slice(0, 5).map(e => (
-              <li key={e.id}>
-                <span className="text-muted-foreground">{formatRelative(e.created_at)}: </span>
-                {e.old_selling_price !== e.new_selling_price && (
-                  <span>Sell {peso(Number(e.old_selling_price))} → <span className="font-semibold">{peso(Number(e.new_selling_price))}</span></span>
-                )}
-                {e.old_selling_price !== e.new_selling_price && e.old_buying_price !== e.new_buying_price && <span>, </span>}
-                {e.old_buying_price !== e.new_buying_price && (
-                  <span>Buy {peso(Number(e.old_buying_price))} → <span className="font-semibold">{peso(Number(e.new_buying_price))}</span></span>
-                )}
-              </li>
-            ))}
-          </ul>
+        {lifecycle.length > 0 && (
+          <div>
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <Archive className="w-3.5 h-3.5 text-muted-foreground" />
+              <p className="font-semibold text-foreground">Delete / Restore</p>
+            </div>
+            <ul className="space-y-1 pl-5 list-disc marker:text-muted-foreground">
+              {lifecycle.slice(0, 5).map(e => (
+                <li key={e.id}>
+                  <span className="text-muted-foreground">{formatRelative(e.created_at)}: </span>
+                  <span className={`font-semibold ${e.change_type === 'delete' ? 'text-destructive' : 'text-success'}`}>
+                    {e.change_type === 'delete' ? 'Moved to trash' : 'Restored'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     );
