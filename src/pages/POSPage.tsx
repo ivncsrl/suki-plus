@@ -39,7 +39,7 @@ const POSPage = () => {
 
   const loadProducts = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase.from('products').select('*').eq('user_id', user.id);
+    const { data } = await supabase.from('products').select('*').eq('user_id', user.id).is('deleted_at', null);
     setProducts((data || []).map(p => ({
       id: p.id,
       name: p.name,
