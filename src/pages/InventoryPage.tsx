@@ -354,6 +354,11 @@ const InventoryPage = () => {
               <X className="w-4 h-4" />
             </Button>
           )}
+          {!isSelecting && (
+            <Button size="sm" variant="outline" onClick={() => { setShowTrash(true); loadTrash(); }}>
+              <Archive className="w-4 h-4 mr-1" /> Trash
+            </Button>
+          )}
           {categories.length > 0 && !isSelecting && (
             <Button size="sm" variant="outline" onClick={() => setShowCategoryManager(true)}>
               <Tag className="w-4 h-4 mr-1" /> Categories
