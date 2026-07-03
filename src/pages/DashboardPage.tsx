@@ -119,7 +119,8 @@ const DashboardPage = () => {
         const { data: prods } = await supabase
           .from('products')
           .select('id, name, stock, buying_price, selling_price')
-          .eq('user_id', user.id);
+          .eq('user_id', user.id)
+          .is('deleted_at', null);
         const all = prods || [];
         let cost = 0, rev = 0;
         for (const p of all) {
