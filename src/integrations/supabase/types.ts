@@ -237,6 +237,7 @@ export type Database = {
           buying_price: number
           category: string | null
           created_at: string
+          deleted_at: string | null
           id: string
           image_url: string | null
           name: string
@@ -254,6 +255,7 @@ export type Database = {
           buying_price?: number
           category?: string | null
           created_at?: string
+          deleted_at?: string | null
           id?: string
           image_url?: string | null
           name: string
@@ -271,6 +273,7 @@ export type Database = {
           buying_price?: number
           category?: string | null
           created_at?: string
+          deleted_at?: string | null
           id?: string
           image_url?: string | null
           name?: string

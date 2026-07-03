@@ -56,7 +56,7 @@ const DashboardPage = () => {
 
       const [profileRes, productsRes, weekTxnRes, bestSellersRes] = await Promise.all([
         supabase.from('profiles').select('store_name').eq('user_id', user.id).single(),
-        supabase.from('products').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+        supabase.from('products').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('deleted_at', null),
         supabase.from('transactions').select('total, profit, created_at').eq('user_id', user.id).gte('created_at', weekStartIso),
         supabase.rpc('get_best_sellers'),
       ]);
@@ -119,7 +119,8 @@ const DashboardPage = () => {
         const { data: prods } = await supabase
           .from('products')
           .select('id, name, stock, buying_price, selling_price')
-          .eq('user_id', user.id);
+          .eq('user_id', user.id)
+          .is('deleted_at', null);
         const all = prods || [];
         let cost = 0, rev = 0;
         for (const p of all) {

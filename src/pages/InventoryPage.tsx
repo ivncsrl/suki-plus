@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Plus, Pencil, Trash2, X, Search, Filter, Tag, CheckSquare, MoveRight, ChevronDown, Clock, ImagePlus, Loader2, Globe, Copy, AlertTriangle } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, Filter, Tag, CheckSquare, MoveRight, ChevronDown, Clock, ImagePlus, Loader2, Globe, Copy, AlertTriangle, Archive, RotateCcw } from 'lucide-react';
 import { useInventoryTracking } from '@/hooks/useInventoryTracking';
 import WebImagePicker from '@/components/WebImagePicker';
 import { Button } from '@/components/ui/button';
@@ -38,7 +38,7 @@ interface Product {
 interface HistoryEntry {
   id: string;
   product_id: string;
-  change_type: 'price' | 'restock';
+  change_type: 'price' | 'restock' | 'delete' | 'restore';
   old_buying_price: number | null;
   new_buying_price: number | null;
   old_selling_price: number | null;
@@ -83,11 +83,20 @@ const InventoryPage = () => {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [showWebPicker, setShowWebPicker] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [showTrash, setShowTrash] = useState(false);
+  const [trash, setTrash] = useState<Array<Product & { deleted_at: string }>>([]);
+  const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<(Product & { deleted_at: string }) | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase.from('products').select('*').eq('user_id', user.id).order('name');
+    const { data } = await supabase.from('products').select('*').eq('user_id', user.id).is('deleted_at', null).order('name');
     setProducts((data || []).map(p => ({ ...p, buying_price: Number(p.buying_price), selling_price: Number(p.selling_price) })) as Product[]);
+  }, [user]);
+
+  const loadTrash = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase.from('products').select('*').eq('user_id', user.id).not('deleted_at', 'is', null).order('deleted_at', { ascending: false });
+    setTrash((data || []).map(p => ({ ...p, buying_price: Number(p.buying_price), selling_price: Number(p.selling_price) })) as any);
   }, [user]);
 
   useEffect(() => { load(); }, [load]);
@@ -202,30 +211,38 @@ const InventoryPage = () => {
     if (!deleteTarget || !user) return;
     const product = deleteTarget;
     setDeleteTarget(null);
-    await supabase.from('products').delete().eq('id', product.id);
+    const { error } = await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', product.id);
+    if (error) { toast.error(error.message); return; }
     load();
-    toast.success(`"${product.name}" deleted`, {
+    toast.success(`"${product.name}" moved to trash`, {
       action: {
         label: 'Undo',
         onClick: async () => {
-          await supabase.from('products').insert({
-            user_id: user.id,
-            name: product.name,
-            brand: product.brand,
-            category: product.category || '',
-            stock: product.stock,
-            buying_price: product.buying_price,
-            selling_price: product.selling_price,
-            image_url: product.image_url,
-            package_type: product.package_type,
-            size_value: product.size_value,
-          });
+          await supabase.from('products').update({ deleted_at: null }).eq('id', product.id);
           load();
           toast.success(`"${product.name}" restored`);
         },
       },
       duration: 6000,
     });
+  };
+
+  const handleRestore = async (id: string, name: string) => {
+    const { error } = await supabase.from('products').update({ deleted_at: null }).eq('id', id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`"${name}" restored`);
+    loadTrash();
+    load();
+  };
+
+  const handlePermanentDelete = async () => {
+    if (!permanentDeleteTarget) return;
+    const p = permanentDeleteTarget;
+    setPermanentDeleteTarget(null);
+    const { error } = await supabase.from('products').delete().eq('id', p.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`"${p.name}" permanently deleted`);
+    loadTrash();
   };
 
   const handleDuplicate = async (p: Product) => {
@@ -294,29 +311,50 @@ const InventoryPage = () => {
     const entries = historyByProduct[productId];
     if (!entries) return <p className="text-[11px] text-muted-foreground italic">Loading history...</p>;
     const priceChanges = entries.filter(e => e.change_type === 'price');
+    const lifecycle = entries.filter(e => e.change_type === 'delete' || e.change_type === 'restore');
     return (
-      <div className="text-[11px]">
-        <div className="flex items-center gap-1.5 mb-1.5">
-          <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-          <p className="font-semibold text-foreground">Price Changes</p>
+      <div className="text-[11px] space-y-3">
+        <div>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+            <p className="font-semibold text-foreground">Price Changes</p>
+          </div>
+          {priceChanges.length === 0 ? (
+            <p className="text-muted-foreground italic pl-5">No changes yet</p>
+          ) : (
+            <ul className="space-y-1 pl-5 list-disc marker:text-muted-foreground">
+              {priceChanges.slice(0, 5).map(e => (
+                <li key={e.id}>
+                  <span className="text-muted-foreground">{formatRelative(e.created_at)}: </span>
+                  {e.old_selling_price !== e.new_selling_price && (
+                    <span>Sell {peso(Number(e.old_selling_price))} → <span className="font-semibold">{peso(Number(e.new_selling_price))}</span></span>
+                  )}
+                  {e.old_selling_price !== e.new_selling_price && e.old_buying_price !== e.new_buying_price && <span>, </span>}
+                  {e.old_buying_price !== e.new_buying_price && (
+                    <span>Buy {peso(Number(e.old_buying_price))} → <span className="font-semibold">{peso(Number(e.new_buying_price))}</span></span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {priceChanges.length === 0 ? (
-          <p className="text-muted-foreground italic pl-5">No changes yet</p>
-        ) : (
-          <ul className="space-y-1 pl-5 list-disc marker:text-muted-foreground">
-            {priceChanges.slice(0, 5).map(e => (
-              <li key={e.id}>
-                <span className="text-muted-foreground">{formatRelative(e.created_at)}: </span>
-                {e.old_selling_price !== e.new_selling_price && (
-                  <span>Sell {peso(Number(e.old_selling_price))} → <span className="font-semibold">{peso(Number(e.new_selling_price))}</span></span>
-                )}
-                {e.old_selling_price !== e.new_selling_price && e.old_buying_price !== e.new_buying_price && <span>, </span>}
-                {e.old_buying_price !== e.new_buying_price && (
-                  <span>Buy {peso(Number(e.old_buying_price))} → <span className="font-semibold">{peso(Number(e.new_buying_price))}</span></span>
-                )}
-              </li>
-            ))}
-          </ul>
+        {lifecycle.length > 0 && (
+          <div>
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <Archive className="w-3.5 h-3.5 text-muted-foreground" />
+              <p className="font-semibold text-foreground">Delete / Restore</p>
+            </div>
+            <ul className="space-y-1 pl-5 list-disc marker:text-muted-foreground">
+              {lifecycle.slice(0, 5).map(e => (
+                <li key={e.id}>
+                  <span className="text-muted-foreground">{formatRelative(e.created_at)}: </span>
+                  <span className={`font-semibold ${e.change_type === 'delete' ? 'text-destructive' : 'text-success'}`}>
+                    {e.change_type === 'delete' ? 'Moved to trash' : 'Restored'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     );
@@ -335,6 +373,11 @@ const InventoryPage = () => {
           {isSelecting && (
             <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
               <X className="w-4 h-4" />
+            </Button>
+          )}
+          {!isSelecting && (
+            <Button size="sm" variant="outline" onClick={() => { setShowTrash(true); loadTrash(); }}>
+              <Archive className="w-4 h-4 mr-1" /> Trash
             </Button>
           )}
           {categories.length > 0 && !isSelecting && (
@@ -618,6 +661,56 @@ const InventoryPage = () => {
             </Select>
             <Button onClick={handleBulkMove} disabled={!bulkMoveTarget} className="w-full h-11 font-bold">
               <MoveRight className="w-4 h-4 mr-1" /> Move Products
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showTrash} onOpenChange={setShowTrash}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Archive className="w-5 h-5" /> Deleted Products</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 max-h-[65vh] overflow-y-auto -mx-2 px-2">
+            {trash.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">Trash is empty.</p>
+            ) : trash.map(p => (
+              <div key={p.id} className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-card">
+                {p.image_url ? (
+                  <img src={p.image_url} alt={p.name} className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
+                ) : (
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    <ImagePlus className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">{p.name}</p>
+                  <p className="text-[11px] text-muted-foreground">Deleted {formatRelative(p.deleted_at)}</p>
+                </div>
+                <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => handleRestore(p.id, p.name)}>
+                  <RotateCcw className="w-3.5 h-3.5 mr-1" /> Restore
+                </Button>
+                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={() => setPermanentDeleteTarget(p)}>
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!permanentDeleteTarget} onOpenChange={open => !open && setPermanentDeleteTarget(null)}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Permanently Delete?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-bold text-foreground">"{permanentDeleteTarget?.name}"</span> will be gone forever. This cannot be undone.
+          </p>
+          <div className="flex gap-2 mt-2">
+            <Button variant="outline" className="flex-1" onClick={() => setPermanentDeleteTarget(null)}>Cancel</Button>
+            <Button variant="destructive" className="flex-1" onClick={handlePermanentDelete}>
+              <Trash2 className="w-4 h-4 mr-1" /> Delete Forever
             </Button>
           </div>
         </DialogContent>
