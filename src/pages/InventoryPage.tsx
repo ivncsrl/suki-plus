@@ -666,6 +666,56 @@ const InventoryPage = () => {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={showTrash} onOpenChange={setShowTrash}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Archive className="w-5 h-5" /> Deleted Products</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 max-h-[65vh] overflow-y-auto -mx-2 px-2">
+            {trash.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-6">Trash is empty.</p>
+            ) : trash.map(p => (
+              <div key={p.id} className="flex items-center gap-3 p-2.5 rounded-lg border border-border bg-card">
+                {p.image_url ? (
+                  <img src={p.image_url} alt={p.name} className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
+                ) : (
+                  <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    <ImagePlus className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm truncate">{p.name}</p>
+                  <p className="text-[11px] text-muted-foreground">Deleted {formatRelative(p.deleted_at)}</p>
+                </div>
+                <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => handleRestore(p.id, p.name)}>
+                  <RotateCcw className="w-3.5 h-3.5 mr-1" /> Restore
+                </Button>
+                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={() => setPermanentDeleteTarget(p)}>
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!permanentDeleteTarget} onOpenChange={open => !open && setPermanentDeleteTarget(null)}>
+        <DialogContent className="max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Permanently Delete?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-bold text-foreground">"{permanentDeleteTarget?.name}"</span> will be gone forever. This cannot be undone.
+          </p>
+          <div className="flex gap-2 mt-2">
+            <Button variant="outline" className="flex-1" onClick={() => setPermanentDeleteTarget(null)}>Cancel</Button>
+            <Button variant="destructive" className="flex-1" onClick={handlePermanentDelete}>
+              <Trash2 className="w-4 h-4 mr-1" /> Delete Forever
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <WebImagePicker
         open={showWebPicker}
         onOpenChange={setShowWebPicker}
