@@ -181,12 +181,14 @@ const GCashPage = () => {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="max-w-3xl mx-auto p-4 space-y-4">
-        <header className="flex items-center justify-between">
+        <header className="bg-primary text-primary-foreground rounded-xl p-4 shadow-mui-2 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">GCash</h1>
-            <p className="text-sm text-muted-foreground">Cash-in, Cash-out, Load & Bills</p>
+            <p className="text-sm opacity-90">Cash-in, Cash-out, Load & Bills</p>
           </div>
-          <Button onClick={openNew} className="gap-1"><Plus className="w-4 h-4" /> New</Button>
+          <Button onClick={openNew} variant="secondary" className="gap-1 bg-white/20 text-white hover:bg-white/30 border-0">
+            <Plus className="w-4 h-4" /> New
+          </Button>
         </header>
 
         {/* Wallet balance */}
