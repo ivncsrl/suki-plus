@@ -67,6 +67,30 @@ const GCashPage = () => {
     [txns, filter]
   );
 
+  const groupedByDay = useMemo(() => {
+    const map: Record<string, typeof filtered> = {};
+    for (const t of filtered) {
+      const key = (t.transaction_date || t.created_at?.split('T')[0] || 'Unknown');
+      if (!map[key]) map[key] = [];
+      map[key].push(t);
+    }
+    return Object.entries(map).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [filtered]);
+
+  const dayTotal = (dayTxns: typeof filtered) => {
+    let inAmt = 0, outAmt = 0;
+    for (const t of dayTxns) {
+      if (t.type === 'cash_out') outAmt += t.amount;
+      else inAmt += t.amount;
+    }
+    return { inAmt, outAmt };
+  };
+
+  const fmtDate = (str: string) => {
+    const d = new Date(str + 'T00:00:00');
+    return d.toLocaleDateString('en-PH', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+  };
+
   const totals = useMemo(() => {
     let inAmt = 0, outAmt = 0, load = 0, bills = 0, fees = 0;
     for (const t of txns) {
