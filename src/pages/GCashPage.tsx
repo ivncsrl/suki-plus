@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Calendar as CalendarIcon } from 'lucide-react';
 import { Plus, Trash2, Pencil, Wallet, ArrowUpRight, ArrowDownLeft, Smartphone, FileText, Pencil as PencilIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -90,6 +89,8 @@ const GCashPage = () => {
     const d = new Date(str + 'T00:00:00');
     return d.toLocaleDateString('en-PH', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
   };
+
+  const isToday = (str: string) => str === todayStr();
 
   const totals = useMemo(() => {
     let inAmt = 0, outAmt = 0, load = 0, bills = 0, fees = 0;
@@ -229,47 +230,66 @@ const GCashPage = () => {
           ))}
         </div>
 
-        {/* Transactions */}
-        <div className="space-y-2">
+        {/* Transactions grouped by day */}
+        <div className="space-y-6">
           {filtered.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
               <Wallet className="w-10 h-10 mx-auto mb-2 opacity-40" />
               <p>No transactions yet</p>
             </div>
           )}
-          {filtered.map(t => {
-            const meta = TYPE_META[t.type as GcashType];
-            const Icon = meta.icon;
+          {groupedByDay.map(([date, dayTxns]) => {
+            const dt = dayTotal(dayTxns);
             return (
-              <div key={t.id} className="bg-card rounded-lg p-3 shadow-mui-1 flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full grid place-items-center bg-muted ${meta.color}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold truncate">{meta.label}</div>
-                    <div className={`font-bold ${meta.color}`}>
-                      {meta.sign > 0 ? '+' : '−'}{peso(t.amount)}
-                    </div>
+              <div key={date} className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    {isToday(date) ? 'Today' : fmtDate(date)}
+                  </h2>
+                  <div className="flex items-center gap-3 text-xs">
+                    {dt.inAmt > 0 && (
+                      <span className="text-rose-600 font-medium">−{peso(dt.inAmt)}</span>
+                    )}
+                    {dt.outAmt > 0 && (
+                      <span className="text-emerald-600 font-medium">+{peso(dt.outAmt)}</span>
+                    )}
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <div className="truncate">
-                      {t.customer_name && <span>{t.customer_name} · </span>}
-                      {t.transaction_date}
-                      {t.reference_number && <span> · Ref {t.reference_number}</span>}
+                </div>
+                {dayTxns.map(t => {
+                  const meta = TYPE_META[t.type as GcashType];
+                  const Icon = meta.icon;
+                  return (
+                    <div key={t.id} className="bg-card rounded-lg p-3 shadow-mui-1 flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-full grid place-items-center bg-muted ${meta.color}`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="font-semibold truncate">{meta.label}</div>
+                          <div className={`font-bold ${meta.color}`}>
+                            {meta.sign > 0 ? '+' : '−'}{peso(t.amount)}
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <div className="truncate">
+                            {t.customer_name && <span>{t.customer_name} · </span>}
+                            {t.reference_number && <span>Ref {t.reference_number}</span>}
+                          </div>
+                          {t.fee > 0 && <span className="text-emerald-600 font-semibold">Fee {peso(t.fee)}</span>}
+                        </div>
+                        {t.notes && <div className="text-xs text-muted-foreground mt-0.5 truncate">{t.notes}</div>}
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <button onClick={() => openEdit(t)} className="p-1.5 rounded hover:bg-muted" aria-label="Edit">
+                          <Pencil className="w-4 h-4 text-muted-foreground" />
+                        </button>
+                        <button onClick={() => setConfirmDelete(t.id)} className="p-1.5 rounded hover:bg-destructive/10" aria-label="Delete">
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </button>
+                      </div>
                     </div>
-                    {t.fee > 0 && <span className="text-emerald-600 font-semibold">Fee {peso(t.fee)}</span>}
-                  </div>
-                  {t.notes && <div className="text-xs text-muted-foreground mt-0.5 truncate">{t.notes}</div>}
-                </div>
-                <div className="flex flex-col gap-1">
-                  <button onClick={() => openEdit(t)} className="p-1.5 rounded hover:bg-muted" aria-label="Edit">
-                    <Pencil className="w-4 h-4 text-muted-foreground" />
-                  </button>
-                  <button onClick={() => setConfirmDelete(t.id)} className="p-1.5 rounded hover:bg-destructive/10" aria-label="Delete">
-                    <Trash2 className="w-4 h-4 text-destructive" />
-                  </button>
-                </div>
+                  );
+                })}
               </div>
             );
           })}
