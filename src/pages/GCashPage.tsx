@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Pencil, Wallet, ArrowUpRight, ArrowDownLeft, Smartphone, FileText, Pencil as PencilIcon, ChevronLeft, ChevronRight, CalendarIcon } from 'lucide-react';
+import { Plus, Trash2, Pencil, Wallet, ArrowUpRight, ArrowDownLeft, Smartphone, FileText, Pencil as PencilIcon, ChevronLeft, ChevronRight, CalendarIcon, Coins } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -99,15 +99,17 @@ const GCashPage = () => {
 
   const totals = useMemo(() => {
     let inAmt = 0, outAmt = 0, load = 0, bills = 0, fees = 0;
+    let inCount = 0, outCount = 0, loadCount = 0, billsCount = 0, feesCount = 0;
     for (const t of txns) {
-      fees += t.fee;
-      if (t.type === 'cash_in') inAmt += t.amount;
-      else if (t.type === 'cash_out') outAmt += t.amount;
-      else if (t.type === 'mobile_load') load += t.amount;
-      else if (t.type === 'bills_payment') bills += t.amount;
+      if (t.fee > 0) { fees += t.fee; feesCount++; }
+      if (t.type === 'cash_in') { inAmt += t.amount; inCount++; }
+      else if (t.type === 'cash_out') { outAmt += t.amount; outCount++; }
+      else if (t.type === 'mobile_load') { load += t.amount; loadCount++; }
+      else if (t.type === 'bills_payment') { bills += t.amount; billsCount++; }
     }
-    return { inAmt, outAmt, load, bills, fees, count: txns.length };
+    return { inAmt, outAmt, load, bills, fees, inCount, outCount, loadCount, billsCount, feesCount, count: txns.length };
   }, [txns]);
+
 
   const openNew = () => {
     setEditingId(null);
@@ -213,12 +215,14 @@ const GCashPage = () => {
         </div>
 
         {/* Summary tiles */}
-        <div className="grid grid-cols-2 gap-3">
-          <SummaryTile label="Cash-In" value={totals.inAmt} icon={ArrowDownLeft} tint="bg-rose-50 text-rose-700" />
-          <SummaryTile label="Cash-Out" value={totals.outAmt} icon={ArrowUpRight} tint="bg-emerald-50 text-emerald-700" />
-          <SummaryTile label="Mobile Load" value={totals.load} icon={Smartphone} tint="bg-violet-50 text-violet-700" />
-          <SummaryTile label="Bills Payment" value={totals.bills} icon={FileText} tint="bg-amber-50 text-amber-700" />
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <SummaryTile label="Cash-In" value={totals.inAmt} count={totals.inCount} icon={ArrowDownLeft} tint="bg-rose-50 text-rose-700" />
+          <SummaryTile label="Cash-Out" value={totals.outAmt} count={totals.outCount} icon={ArrowUpRight} tint="bg-emerald-50 text-emerald-700" />
+          <SummaryTile label="Mobile Load" value={totals.load} count={totals.loadCount} icon={Smartphone} tint="bg-violet-50 text-violet-700" />
+          <SummaryTile label="Bills Payment" value={totals.bills} count={totals.billsCount} icon={FileText} tint="bg-amber-50 text-amber-700" />
+          <SummaryTile label="Fees Earned" value={totals.fees} count={totals.feesCount} icon={Coins} tint="bg-sky-50 text-sky-700" />
         </div>
+
 
         {/* Filter */}
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
@@ -462,12 +466,13 @@ const GCashPage = () => {
   );
 };
 
-const SummaryTile = ({ label, value, icon: Icon, tint }: { label: string; value: number; icon: any; tint: string }) => (
+const SummaryTile = ({ label, value, count, icon: Icon, tint }: { label: string; value: number; count: number; icon: any; tint: string }) => (
   <div className="bg-card rounded-lg p-3 shadow-mui-1">
     <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${tint}`}>
       <Icon className="w-3 h-3" /> {label}
     </div>
-    <div className="text-lg font-bold mt-1">{peso(value)}</div>
+    <div className="text-lg font-bold mt-1 leading-tight">{peso(value)}</div>
+    <div className="text-[11px] text-muted-foreground mt-0.5">{count} {count === 1 ? 'txn' : 'txns'}</div>
   </div>
 );
 
