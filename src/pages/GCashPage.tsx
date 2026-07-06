@@ -466,12 +466,13 @@ const GCashPage = () => {
   );
 };
 
-const SummaryTile = ({ label, value, icon: Icon, tint }: { label: string; value: number; icon: any; tint: string }) => (
+const SummaryTile = ({ label, value, count, icon: Icon, tint }: { label: string; value: number; count: number; icon: any; tint: string }) => (
   <div className="bg-card rounded-lg p-3 shadow-mui-1">
     <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${tint}`}>
       <Icon className="w-3 h-3" /> {label}
     </div>
-    <div className="text-lg font-bold mt-1">{peso(value)}</div>
+    <div className="text-lg font-bold mt-1 leading-tight">{peso(value)}</div>
+    <div className="text-[11px] text-muted-foreground mt-0.5">{count} {count === 1 ? 'txn' : 'txns'}</div>
   </div>
 );
 
