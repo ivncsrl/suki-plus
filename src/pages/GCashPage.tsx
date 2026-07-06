@@ -240,20 +240,26 @@ const GCashPage = () => {
               <p>No transactions yet</p>
             </div>
           )}
-          {groupedByDay.map(([date, dayTxns]) => {
+          {(() => {
+            const totalPages = Math.max(1, Math.ceil(groupedByDay.length / DAYS_PER_PAGE));
+            const currentPage = Math.min(page, totalPages);
+            const start = (currentPage - 1) * DAYS_PER_PAGE;
+            const pageDays = groupedByDay.slice(start, start + DAYS_PER_PAGE);
+            return <>
+          {pageDays.map(([date, dayTxns]) => {
             const dt = dayTotal(dayTxns);
             return (
               <div key={date} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-foreground">
+                <div className="flex items-center justify-between gap-2 bg-primary text-primary-foreground rounded-lg px-3 py-2 shadow-mui-1">
+                  <h2 className="text-sm font-bold">
                     {isToday(date) ? 'Today' : fmtDate(date)}
                   </h2>
-                  <div className="flex items-center gap-3 text-xs">
+                  <div className="flex items-center gap-3 text-xs font-semibold">
                     {dt.inAmt > 0 && (
-                      <span className="text-rose-600 font-medium">−{peso(dt.inAmt)}</span>
+                      <span>−{peso(dt.inAmt)}</span>
                     )}
                     {dt.outAmt > 0 && (
-                      <span className="text-emerald-600 font-medium">+{peso(dt.outAmt)}</span>
+                      <span>+{peso(dt.outAmt)}</span>
                     )}
                   </div>
                 </div>
