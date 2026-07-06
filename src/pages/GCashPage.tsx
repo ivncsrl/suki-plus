@@ -215,12 +215,14 @@ const GCashPage = () => {
         </div>
 
         {/* Summary tiles */}
-        <div className="grid grid-cols-2 gap-3">
-          <SummaryTile label="Cash-In" value={totals.inAmt} icon={ArrowDownLeft} tint="bg-rose-50 text-rose-700" />
-          <SummaryTile label="Cash-Out" value={totals.outAmt} icon={ArrowUpRight} tint="bg-emerald-50 text-emerald-700" />
-          <SummaryTile label="Mobile Load" value={totals.load} icon={Smartphone} tint="bg-violet-50 text-violet-700" />
-          <SummaryTile label="Bills Payment" value={totals.bills} icon={FileText} tint="bg-amber-50 text-amber-700" />
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <SummaryTile label="Cash-In" value={totals.inAmt} count={totals.inCount} icon={ArrowDownLeft} tint="bg-rose-50 text-rose-700" />
+          <SummaryTile label="Cash-Out" value={totals.outAmt} count={totals.outCount} icon={ArrowUpRight} tint="bg-emerald-50 text-emerald-700" />
+          <SummaryTile label="Mobile Load" value={totals.load} count={totals.loadCount} icon={Smartphone} tint="bg-violet-50 text-violet-700" />
+          <SummaryTile label="Bills Payment" value={totals.bills} count={totals.billsCount} icon={FileText} tint="bg-amber-50 text-amber-700" />
+          <SummaryTile label="Fees Earned" value={totals.fees} count={totals.feesCount} icon={Coins} tint="bg-sky-50 text-sky-700" />
         </div>
+
 
         {/* Filter */}
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
