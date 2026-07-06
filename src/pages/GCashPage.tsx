@@ -99,15 +99,17 @@ const GCashPage = () => {
 
   const totals = useMemo(() => {
     let inAmt = 0, outAmt = 0, load = 0, bills = 0, fees = 0;
+    let inCount = 0, outCount = 0, loadCount = 0, billsCount = 0, feesCount = 0;
     for (const t of txns) {
-      fees += t.fee;
-      if (t.type === 'cash_in') inAmt += t.amount;
-      else if (t.type === 'cash_out') outAmt += t.amount;
-      else if (t.type === 'mobile_load') load += t.amount;
-      else if (t.type === 'bills_payment') bills += t.amount;
+      if (t.fee > 0) { fees += t.fee; feesCount++; }
+      if (t.type === 'cash_in') { inAmt += t.amount; inCount++; }
+      else if (t.type === 'cash_out') { outAmt += t.amount; outCount++; }
+      else if (t.type === 'mobile_load') { load += t.amount; loadCount++; }
+      else if (t.type === 'bills_payment') { bills += t.amount; billsCount++; }
     }
-    return { inAmt, outAmt, load, bills, fees, count: txns.length };
+    return { inAmt, outAmt, load, bills, fees, inCount, outCount, loadCount, billsCount, feesCount, count: txns.length };
   }, [txns]);
+
 
   const openNew = () => {
     setEditingId(null);
