@@ -46,8 +46,8 @@ const GCashPage = () => {
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [showSetBalance, setShowSetBalance] = useState(false);
   const [newBalance, setNewBalance] = useState('');
-  const [page, setPage] = useState(1);
-  const DAYS_PER_PAGE = 5;
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr());
+  const [showCalendar, setShowCalendar] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
