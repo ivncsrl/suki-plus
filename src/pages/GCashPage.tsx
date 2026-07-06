@@ -348,8 +348,8 @@ const GCashPage = () => {
             </div>
           );
         })()}
-        </div>
       </div>
+
 
       {/* New / Edit dialog */}
       <Dialog open={showForm} onOpenChange={(o) => { if (!o) { setShowForm(false); setEditingId(null); } }}>
