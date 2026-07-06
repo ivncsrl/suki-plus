@@ -222,7 +222,7 @@ const GCashPage = () => {
           {(['All', ...TYPES] as const).map(f => (
             <button
               key={f}
-              onClick={() => setFilter(f as any)}
+              onClick={() => { setFilter(f as any); setPage(1); }}
               className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${
                 filter === f ? 'bg-primary text-primary-foreground shadow-mui-1' : 'bg-muted text-foreground'
               }`}
