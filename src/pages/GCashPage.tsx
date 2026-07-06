@@ -225,7 +225,7 @@ const GCashPage = () => {
           {(['All', ...TYPES] as const).map(f => (
             <button
               key={f}
-              onClick={() => { setFilter(f as any); setPage(1); }}
+              onClick={() => setFilter(f as any)}
               className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${
                 filter === f ? 'bg-primary text-primary-foreground shadow-mui-1' : 'bg-muted text-foreground'
               }`}
@@ -235,38 +235,81 @@ const GCashPage = () => {
           ))}
         </div>
 
-        {/* Transactions grouped by day */}
-        <div className="space-y-6">
-          {filtered.length === 0 && (
-            <div className="text-center py-12 text-muted-foreground">
-              <Wallet className="w-10 h-10 mx-auto mb-2 opacity-40" />
-              <p>No transactions yet</p>
-            </div>
-          )}
-          {(() => {
-            const totalPages = Math.max(1, Math.ceil(groupedByDay.length / DAYS_PER_PAGE));
-            const currentPage = Math.min(page, totalPages);
-            const start = (currentPage - 1) * DAYS_PER_PAGE;
-            const pageDays = groupedByDay.slice(start, start + DAYS_PER_PAGE);
-            return <>
-          {pageDays.map(([date, dayTxns]) => {
-            const dt = dayTotal(dayTxns);
-            return (
-              <div key={date} className="space-y-2">
-                <div className="flex items-center justify-between gap-2 bg-primary text-primary-foreground rounded-lg px-3 py-2 shadow-mui-1">
-                  <h2 className="text-sm font-bold">
-                    {isToday(date) ? 'Today' : fmtDate(date)}
-                  </h2>
-                  <div className="flex items-center gap-3 text-xs font-semibold">
-                    {dt.inAmt > 0 && (
-                      <span>−{peso(dt.inAmt)}</span>
-                    )}
-                    {dt.outAmt > 0 && (
-                      <span>+{peso(dt.outAmt)}</span>
-                    )}
-                  </div>
+        {/* Day navigation header */}
+        {(() => {
+          const shiftDate = (days: number) => {
+            const d = new Date(selectedDate + 'T00:00:00');
+            d.setDate(d.getDate() + days);
+            setSelectedDate(d.toISOString().split('T')[0]);
+          };
+          const dayLabel = (() => {
+            const t = todayStr();
+            const y = new Date(); y.setDate(y.getDate() - 1);
+            const yStr = y.toISOString().split('T')[0];
+            const d = new Date(selectedDate + 'T00:00:00');
+            const long = d.toLocaleDateString('en-PH', { month: 'long', day: '2-digit', year: 'numeric' });
+            if (selectedDate === t) return `Today, ${long}`;
+            if (selectedDate === yStr) return `Yesterday, ${long}`;
+            return d.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: '2-digit', year: 'numeric' });
+          })();
+          const dayTxns = filtered.filter(t => (t.transaction_date || t.created_at?.split('T')[0]) === selectedDate);
+          const dt = dayTotal(dayTxns);
+          const isFuture = selectedDate >= todayStr();
+          return (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 bg-primary text-primary-foreground rounded-lg px-2 py-2 shadow-mui-1">
+                <button onClick={() => shiftDate(-1)} className="p-1.5 rounded hover:bg-white/20" aria-label="Previous day">
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <div className="flex-1 text-center">
+                  <div className="text-sm font-bold leading-tight">{dayLabel}</div>
+                  {(dt.inAmt > 0 || dt.outAmt > 0) && (
+                    <div className="text-xs opacity-90 mt-0.5">
+                      {dt.inAmt > 0 && <span>−{peso(dt.inAmt)}</span>}
+                      {dt.inAmt > 0 && dt.outAmt > 0 && <span> · </span>}
+                      {dt.outAmt > 0 && <span>+{peso(dt.outAmt)}</span>}
+                    </div>
+                  )}
                 </div>
-                {dayTxns.map(t => {
+                <Popover open={showCalendar} onOpenChange={setShowCalendar}>
+                  <PopoverTrigger asChild>
+                    <button className="p-1.5 rounded hover:bg-white/20" aria-label="Pick date">
+                      <CalendarIcon className="w-5 h-5" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar
+                      mode="single"
+                      selected={new Date(selectedDate + 'T00:00:00')}
+                      onSelect={(d) => {
+                        if (d) {
+                          const local = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                          setSelectedDate(local.toISOString().split('T')[0]);
+                          setShowCalendar(false);
+                        }
+                      }}
+                      initialFocus
+                      className={cn('p-3 pointer-events-auto')}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <button
+                  onClick={() => shiftDate(1)}
+                  disabled={isFuture}
+                  className="p-1.5 rounded hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent"
+                  aria-label="Next day"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </div>
+
+              {dayTxns.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Wallet className="w-10 h-10 mx-auto mb-2 opacity-40" />
+                  <p>No transactions on this day</p>
+                </div>
+              ) : (
+                dayTxns.map(t => {
                   const meta = TYPE_META[t.type as GcashType];
                   const Icon = meta.icon;
                   return (
@@ -300,19 +343,11 @@ const GCashPage = () => {
                       </div>
                     </div>
                   );
-                })}
-              </div>
-            );
-          })}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2">
-              <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</Button>
-              <span className="text-xs text-muted-foreground">Page {currentPage} of {totalPages}</span>
-              <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</Button>
+                })
+              )}
             </div>
-          )}
-            </>;
-          })()}
+          );
+        })()}
         </div>
       </div>
 
