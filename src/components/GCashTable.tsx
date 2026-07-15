@@ -59,13 +59,13 @@ interface Props {
 }
 
 const COLS: { key: keyof Draft; label: string; width: string; type: 'text' | 'number' | 'date' | 'select' }[] = [
-  { key: 'transaction_date', label: 'Date', width: 'w-36', type: 'date' },
-  { key: 'type', label: 'Type', width: 'w-36', type: 'select' },
-  { key: 'amount', label: 'Amount', width: 'w-28', type: 'number' },
-  { key: 'fee', label: 'Fee', width: 'w-24', type: 'number' },
-  { key: 'customer_name', label: 'Customer', width: 'w-40', type: 'text' },
-  { key: 'reference_number', label: 'Reference', width: 'w-40', type: 'text' },
-  { key: 'notes', label: 'Notes', width: 'w-52', type: 'text' },
+  { key: 'transaction_date', label: 'Date', width: 'min-w-[140px]', type: 'date' },
+  { key: 'type', label: 'Type', width: 'min-w-[140px]', type: 'select' },
+  { key: 'amount', label: 'Amount', width: 'min-w-[120px]', type: 'number' },
+  { key: 'fee', label: 'Fee', width: 'min-w-[100px]', type: 'number' },
+  { key: 'customer_name', label: 'Customer', width: 'min-w-[180px]', type: 'text' },
+  { key: 'reference_number', label: 'Reference', width: 'min-w-[180px]', type: 'text' },
+  { key: 'notes', label: 'Notes', width: 'min-w-[240px]', type: 'text' },
 ];
 
 const GCashTable = ({ rows, userId, onChanged }: Props) => {
@@ -186,7 +186,7 @@ const GCashTable = ({ rows, userId, onChanged }: Props) => {
     return (
       <div
         onClick={() => beginEdit(row, col.key)}
-        className="px-2 py-1 rounded cursor-text hover:bg-primary/5 min-h-[28px]"
+        className="px-2 py-1 rounded cursor-text hover:bg-primary/5 min-h-[28px] whitespace-normal break-words"
         title="Click to edit"
       >
         {display}

@@ -189,7 +189,7 @@ const GCashPage = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="max-w-3xl mx-auto p-4 space-y-4">
+      <div className={`${viewMode === 'table' ? 'max-w-7xl' : 'max-w-3xl'} mx-auto p-4 space-y-4 transition-all`}>
         <header className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">GCash</h1>
