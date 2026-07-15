@@ -186,7 +186,7 @@ const GCashTable = ({ rows, userId, onChanged }: Props) => {
     return (
       <div
         onClick={() => beginEdit(row, col.key)}
-        className="px-2 py-1 rounded cursor-text hover:bg-primary/5 min-h-[28px]"
+        className="px-2 py-1 rounded cursor-text hover:bg-primary/5 min-h-[28px] whitespace-normal break-words"
         title="Click to edit"
       >
         {display}
