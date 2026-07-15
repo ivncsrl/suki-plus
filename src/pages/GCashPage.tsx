@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Plus, Trash2, Pencil, Wallet, ArrowUpRight, ArrowDownLeft, Smartphone, FileText, Pencil as PencilIcon, ChevronLeft, ChevronRight, CalendarIcon, Coins } from 'lucide-react';
+import { Plus, Trash2, Pencil, Wallet, ArrowUpRight, ArrowDownLeft, Smartphone, FileText, Pencil as PencilIcon, ChevronLeft, ChevronRight, CalendarIcon, Coins, LayoutGrid, Table as TableIcon } from 'lucide-react';
+import GCashTable from '@/components/GCashTable';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -48,6 +49,7 @@ const GCashPage = () => {
   const [newBalance, setNewBalance] = useState('');
   const [selectedDate, setSelectedDate] = useState<string>(todayStr());
   const [showCalendar, setShowCalendar] = useState(false);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -224,7 +226,31 @@ const GCashPage = () => {
         </div>
 
 
-        {/* Filter */}
+        {/* View toggle */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-border bg-card p-0.5 shadow-mui-1">
+            <button
+              onClick={() => setViewMode('cards')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${
+                viewMode === 'cards' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" /> Cards
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${
+                viewMode === 'table' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              <TableIcon className="w-4 h-4" /> Table
+            </button>
+          </div>
+          {viewMode === 'table' && (
+            <span className="text-xs text-muted-foreground">{filtered.length} {filtered.length === 1 ? 'transaction' : 'transactions'}</span>
+          )}
+        </div>
+
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
           {(['All', ...TYPES] as const).map(f => (
             <button
@@ -239,8 +265,12 @@ const GCashPage = () => {
           ))}
         </div>
 
+        {viewMode === 'table' && user && (
+          <GCashTable rows={filtered as any} userId={user.id} onChanged={load} />
+        )}
+
         {/* Day navigation header */}
-        {(() => {
+        {viewMode === 'cards' && (() => {
           const shiftDate = (days: number) => {
             const d = new Date(selectedDate + 'T00:00:00');
             d.setDate(d.getDate() + days);
