@@ -226,7 +226,31 @@ const GCashPage = () => {
         </div>
 
 
-        {/* Filter */}
+        {/* View toggle */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-border bg-card p-0.5 shadow-mui-1">
+            <button
+              onClick={() => setViewMode('cards')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${
+                viewMode === 'cards' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" /> Cards
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${
+                viewMode === 'table' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              <TableIcon className="w-4 h-4" /> Table
+            </button>
+          </div>
+          {viewMode === 'table' && (
+            <span className="text-xs text-muted-foreground">{filtered.length} {filtered.length === 1 ? 'transaction' : 'transactions'}</span>
+          )}
+        </div>
+
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
           {(['All', ...TYPES] as const).map(f => (
             <button
