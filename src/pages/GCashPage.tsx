@@ -49,6 +49,7 @@ const GCashPage = () => {
   const [newBalance, setNewBalance] = useState('');
   const [selectedDate, setSelectedDate] = useState<string>(todayStr());
   const [showCalendar, setShowCalendar] = useState(false);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   const load = useCallback(async () => {
     if (!user) return;
