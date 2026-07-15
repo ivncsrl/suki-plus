@@ -104,7 +104,7 @@ const GCashTable = ({ rows, userId, onChanged }: Props) => {
       value = editValue.trim() || null;
     }
     if ((row as any)[key] === value) { setEditing(null); return; }
-    const { error } = await supabase.from('gcash_transactions').update({ [key]: value }).eq('id', row.id);
+    const { error } = await supabase.from('gcash_transactions').update({ [key]: value } as any).eq('id', row.id);
     if (error) { toast.error(error.message); }
     else { toast.success('Updated'); onChanged(); }
     setEditing(null);
