@@ -265,8 +265,12 @@ const GCashPage = () => {
           ))}
         </div>
 
+        {viewMode === 'table' && user && (
+          <GCashTable rows={filtered as any} userId={user.id} onChanged={load} />
+        )}
+
         {/* Day navigation header */}
-        {(() => {
+        {viewMode === 'cards' && (() => {
           const shiftDate = (days: number) => {
             const d = new Date(selectedDate + 'T00:00:00');
             d.setDate(d.getDate() + days);
