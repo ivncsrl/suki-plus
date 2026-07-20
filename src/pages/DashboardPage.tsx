@@ -39,7 +39,45 @@ const DashboardPage = () => {
   const [inventoryStats, setInventoryStats] = useState({ costValue: 0, potentialRevenue: 0, potentialProfit: 0 });
   const [bestSellers, setBestSellers] = useState<Array<{ name: string; quantity: number; revenue: number }>>([]);
   const [showAllBestSellers, setShowAllBestSellers] = useState(false);
+  const [bestSellersRange, setBestSellersRange] = useState<7 | 15 | 30>(7);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const loadTrend = async () => {
+      const since = new Date();
+      since.setDate(since.getDate() - bestSellersRange);
+      since.setHours(0, 0, 0, 0);
+      const map = new Map<string, { quantity: number; revenue: number }>();
+      let from = 0;
+      const size = 1000;
+      while (true) {
+        const { data, error } = await supabase
+          .from('transaction_items')
+          .select('product_name, quantity, price, transactions!inner(user_id, created_at)')
+          .eq('transactions.user_id', user.id)
+          .gte('transactions.created_at', since.toISOString())
+          .range(from, from + size - 1);
+        if (error || !data || data.length === 0) break;
+        for (const row of data as any[]) {
+          const q = Number(row.quantity) || 0;
+          const r = q * (Number(row.price) || 0);
+          const cur = map.get(row.product_name) || { quantity: 0, revenue: 0 };
+          cur.quantity += q;
+          cur.revenue += r;
+          map.set(row.product_name, cur);
+        }
+        if (data.length < size) break;
+        from += size;
+      }
+      const arr = Array.from(map.entries())
+        .map(([name, v]) => ({ name, quantity: v.quantity, revenue: v.revenue }))
+        .sort((a, b) => b.quantity - a.quantity);
+      setBestSellers(arr);
+    };
+    loadTrend();
+  }, [user, bestSellersRange]);
+
 
 
   useEffect(() => {
@@ -54,22 +92,15 @@ const DashboardPage = () => {
       weekStartDate.setDate(weekStartDate.getDate() - offsetToMonday);
       const weekStartIso = weekStartDate.toISOString();
 
-      const [profileRes, productsRes, weekTxnRes, bestSellersRes] = await Promise.all([
+      const [profileRes, productsRes, weekTxnRes] = await Promise.all([
         supabase.from('profiles').select('store_name').eq('user_id', user.id).single(),
         supabase.from('products').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('deleted_at', null),
         supabase.from('transactions').select('total, profit, created_at').eq('user_id', user.id).gte('created_at', weekStartIso),
-        supabase.rpc('get_best_sellers'),
       ]);
 
       const productCount = productsRes.count || 0;
       const txns = weekTxnRes.data || [];
 
-      const bestSellersArr = ((bestSellersRes.data || []) as any[]).map(b => ({
-        name: b.name as string,
-        quantity: Number(b.quantity) || 0,
-        revenue: Number(b.revenue) || 0,
-      }));
-      setBestSellers(bestSellersArr);
 
       // Build 7-day buckets Mon..Sun starting from weekStartDate
       const weekData: DayPoint[] = [];
@@ -240,23 +271,37 @@ const DashboardPage = () => {
 
       {/* Best Sellers */}
       <div className="bg-card rounded-xl border border-border p-4 mb-4 shadow-mui-1">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <Trophy className="w-4 h-4 text-[hsl(var(--warning))]" />
             <h2 className="font-bold text-sm">Top Best Sellers</h2>
           </div>
-          {bestSellers.length > 5 && (
+          <div className="flex items-center gap-1 bg-secondary rounded-lg p-0.5">
+            {([7, 15, 30] as const).map(r => (
+              <button
+                key={r}
+                onClick={() => { setBestSellersRange(r); setShowAllBestSellers(false); }}
+                className={`text-[11px] font-semibold px-2 py-1 rounded-md transition-colors ${bestSellersRange === r ? 'bg-card text-primary shadow-mui-1' : 'text-muted-foreground'}`}
+              >
+                {r}d
+              </button>
+            ))}
+          </div>
+        </div>
+        {bestSellers.length > 5 && (
+          <div className="flex justify-end mb-2">
             <button
               onClick={() => setShowAllBestSellers(v => !v)}
               className="text-xs font-semibold text-primary flex items-center gap-1 active:scale-95"
             >
               {showAllBestSellers ? <>Show less <ChevronUp className="w-3 h-3" /></> : <>Show all ({bestSellers.length}) <ChevronDown className="w-3 h-3" /></>}
             </button>
-          )}
-        </div>
+          </div>
+        )}
         {bestSellers.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No sales recorded yet.</p>
+          <p className="text-xs text-muted-foreground">No sales in the last {bestSellersRange} days.</p>
         ) : (
+
           <ul className="divide-y divide-border">
             {(showAllBestSellers ? bestSellers : bestSellers.slice(0, 5)).map((b, i) => (
               <li key={b.name} className="flex items-center gap-3 py-2">
