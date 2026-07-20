@@ -271,23 +271,37 @@ const DashboardPage = () => {
 
       {/* Best Sellers */}
       <div className="bg-card rounded-xl border border-border p-4 mb-4 shadow-mui-1">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <Trophy className="w-4 h-4 text-[hsl(var(--warning))]" />
             <h2 className="font-bold text-sm">Top Best Sellers</h2>
           </div>
-          {bestSellers.length > 5 && (
+          <div className="flex items-center gap-1 bg-secondary rounded-lg p-0.5">
+            {([7, 15, 30] as const).map(r => (
+              <button
+                key={r}
+                onClick={() => { setBestSellersRange(r); setShowAllBestSellers(false); }}
+                className={`text-[11px] font-semibold px-2 py-1 rounded-md transition-colors ${bestSellersRange === r ? 'bg-card text-primary shadow-mui-1' : 'text-muted-foreground'}`}
+              >
+                {r}d
+              </button>
+            ))}
+          </div>
+        </div>
+        {bestSellers.length > 5 && (
+          <div className="flex justify-end mb-2">
             <button
               onClick={() => setShowAllBestSellers(v => !v)}
               className="text-xs font-semibold text-primary flex items-center gap-1 active:scale-95"
             >
               {showAllBestSellers ? <>Show less <ChevronUp className="w-3 h-3" /></> : <>Show all ({bestSellers.length}) <ChevronDown className="w-3 h-3" /></>}
             </button>
-          )}
-        </div>
+          </div>
+        )}
         {bestSellers.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No sales recorded yet.</p>
+          <p className="text-xs text-muted-foreground">No sales in the last {bestSellersRange} days.</p>
         ) : (
+
           <ul className="divide-y divide-border">
             {(showAllBestSellers ? bestSellers : bestSellers.slice(0, 5)).map((b, i) => (
               <li key={b.name} className="flex items-center gap-3 py-2">
