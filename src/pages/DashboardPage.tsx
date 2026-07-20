@@ -39,7 +39,45 @@ const DashboardPage = () => {
   const [inventoryStats, setInventoryStats] = useState({ costValue: 0, potentialRevenue: 0, potentialProfit: 0 });
   const [bestSellers, setBestSellers] = useState<Array<{ name: string; quantity: number; revenue: number }>>([]);
   const [showAllBestSellers, setShowAllBestSellers] = useState(false);
+  const [bestSellersRange, setBestSellersRange] = useState<7 | 15 | 30>(7);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const loadTrend = async () => {
+      const since = new Date();
+      since.setDate(since.getDate() - bestSellersRange);
+      since.setHours(0, 0, 0, 0);
+      const map = new Map<string, { quantity: number; revenue: number }>();
+      let from = 0;
+      const size = 1000;
+      while (true) {
+        const { data, error } = await supabase
+          .from('transaction_items')
+          .select('product_name, quantity, price, transactions!inner(user_id, created_at)')
+          .eq('transactions.user_id', user.id)
+          .gte('transactions.created_at', since.toISOString())
+          .range(from, from + size - 1);
+        if (error || !data || data.length === 0) break;
+        for (const row of data as any[]) {
+          const q = Number(row.quantity) || 0;
+          const r = q * (Number(row.price) || 0);
+          const cur = map.get(row.product_name) || { quantity: 0, revenue: 0 };
+          cur.quantity += q;
+          cur.revenue += r;
+          map.set(row.product_name, cur);
+        }
+        if (data.length < size) break;
+        from += size;
+      }
+      const arr = Array.from(map.entries())
+        .map(([name, v]) => ({ name, quantity: v.quantity, revenue: v.revenue }))
+        .sort((a, b) => b.quantity - a.quantity);
+      setBestSellers(arr);
+    };
+    loadTrend();
+  }, [user, bestSellersRange]);
+
 
 
   useEffect(() => {
