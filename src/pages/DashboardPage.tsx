@@ -92,22 +92,15 @@ const DashboardPage = () => {
       weekStartDate.setDate(weekStartDate.getDate() - offsetToMonday);
       const weekStartIso = weekStartDate.toISOString();
 
-      const [profileRes, productsRes, weekTxnRes, bestSellersRes] = await Promise.all([
+      const [profileRes, productsRes, weekTxnRes] = await Promise.all([
         supabase.from('profiles').select('store_name').eq('user_id', user.id).single(),
         supabase.from('products').select('id', { count: 'exact', head: true }).eq('user_id', user.id).is('deleted_at', null),
         supabase.from('transactions').select('total, profit, created_at').eq('user_id', user.id).gte('created_at', weekStartIso),
-        supabase.rpc('get_best_sellers'),
       ]);
 
       const productCount = productsRes.count || 0;
       const txns = weekTxnRes.data || [];
 
-      const bestSellersArr = ((bestSellersRes.data || []) as any[]).map(b => ({
-        name: b.name as string,
-        quantity: Number(b.quantity) || 0,
-        revenue: Number(b.revenue) || 0,
-      }));
-      setBestSellers(bestSellersArr);
 
       // Build 7-day buckets Mon..Sun starting from weekStartDate
       const weekData: DayPoint[] = [];
