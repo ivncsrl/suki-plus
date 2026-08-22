@@ -544,6 +544,8 @@ const InventoryPage = () => {
           </div>
         )}
       </div>
+      )}
+
 
       {showForm && (
         <div className="fixed inset-0 z-50 bg-foreground/40 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
