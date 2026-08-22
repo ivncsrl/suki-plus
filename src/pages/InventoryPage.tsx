@@ -383,7 +383,7 @@ const InventoryPage = () => {
   };
 
   return (
-    <div className="pb-20 max-w-3xl mx-auto px-4 pt-4 animate-fade-in">
+    <div className={`pb-20 ${view === 'table' ? 'max-w-7xl' : 'max-w-3xl'} mx-auto px-4 pt-4 animate-fade-in`}>
       <div className="flex justify-between items-center mb-3">
         <h1 className="text-xl font-extrabold">📦 Inventory</h1>
         <div className="flex gap-2">
