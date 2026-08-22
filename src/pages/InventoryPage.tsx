@@ -433,6 +433,19 @@ const InventoryPage = () => {
         </Select>
       </div>
 
+      <div className="flex gap-1 mb-3 p-1 bg-muted rounded-lg w-fit">
+        {(['cards', 'table'] as const).map(v => (
+          <button
+            key={v}
+            onClick={() => setView(v)}
+            className={`px-3 py-1.5 text-xs font-bold rounded-md capitalize transition-colors ${view === v ? 'bg-background shadow-mui-1' : 'text-muted-foreground'}`}
+          >
+            {v === 'cards' ? 'Cards' : 'Spreadsheet'}
+          </button>
+        ))}
+      </div>
+
+
 
       {filtered.length > 0 && (
         <div className="flex items-center gap-2 mb-2">
