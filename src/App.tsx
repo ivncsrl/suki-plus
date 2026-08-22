@@ -40,6 +40,7 @@ const ProtectedRoutes = () => {
 
   return (
     <InventoryTrackingProvider>
+      <TopBar />
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/pos" element={<POSPage />} />
