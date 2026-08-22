@@ -3,7 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { LogIn, UserPlus, KeyRound } from 'lucide-react';
+import { LogIn, UserPlus, KeyRound, Moon, Sun } from 'lucide-react';
+import { useTheme } from '@/hooks/useTheme';
 
 type Mode = 'login' | 'signup' | 'forgot';
 
@@ -53,8 +54,17 @@ const AuthPage = () => {
     }
   };
 
+  const { theme, toggleTheme } = useTheme();
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-background">
+    <div className="min-h-screen flex items-center justify-center px-4 bg-background relative">
+      <button
+        onClick={toggleTheme}
+        aria-label="Toggle dark mode"
+        className="absolute top-4 right-4 flex items-center justify-center w-9 h-9 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors active:scale-90"
+      >
+        {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+      </button>
       <div className="w-full max-w-sm animate-fade-in">
         <div className="text-center mb-6">
           <div className="text-4xl mb-2">🏪</div>

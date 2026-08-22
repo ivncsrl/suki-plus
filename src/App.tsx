@@ -5,7 +5,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { InventoryTrackingProvider } from "@/hooks/useInventoryTracking";
+import { ThemeProvider } from "@/hooks/useTheme";
 import BottomNav from "@/components/BottomNav";
+import TopBar from "@/components/TopBar";
 import AuthPage from "./pages/AuthPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -38,6 +40,7 @@ const ProtectedRoutes = () => {
 
   return (
     <InventoryTrackingProvider>
+      <TopBar />
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/pos" element={<POSPage />} />
@@ -68,15 +71,17 @@ const AppRoutes = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
+    <ThemeProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 
