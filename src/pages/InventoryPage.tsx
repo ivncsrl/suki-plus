@@ -86,6 +86,28 @@ const InventoryPage = () => {
   const [showTrash, setShowTrash] = useState(false);
   const [trash, setTrash] = useState<Array<Product & { deleted_at: string }>>([]);
   const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<(Product & { deleted_at: string }) | null>(null);
+  const [view, setView] = useState<'cards' | 'table'>('cards');
+  const [salesByName, setSalesByName] = useState<Record<string, { qty: number; revenue: number }>>({});
+
+  useEffect(() => {
+    if (!user || view !== 'table' || Object.keys(salesByName).length) return;
+    (async () => {
+      const { data } = await supabase.rpc('get_best_sellers');
+      const map: Record<string, { qty: number; revenue: number }> = {};
+      (data || []).forEach((r: any) => {
+        map[r.name] = { qty: Number(r.quantity) || 0, revenue: Number(r.revenue) || 0 };
+      });
+      setSalesByName(map);
+    })();
+  }, [user, view, salesByName]);
+
+  const statsFor = useCallback((name: string) => {
+    let qty = 0, revenue = 0;
+    Object.entries(salesByName).forEach(([k, v]) => {
+      if (k === name || k.startsWith(name + ' - ')) { qty += v.qty; revenue += v.revenue; }
+    });
+    return { qty, revenue };
+  }, [salesByName]);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -361,7 +383,7 @@ const InventoryPage = () => {
   };
 
   return (
-    <div className="pb-20 max-w-3xl mx-auto px-4 pt-4 animate-fade-in">
+    <div className={`pb-20 ${view === 'table' ? 'max-w-7xl' : 'max-w-3xl'} mx-auto px-4 pt-4 animate-fade-in`}>
       <div className="flex justify-between items-center mb-3">
         <h1 className="text-xl font-extrabold">📦 Inventory</h1>
         <div className="flex gap-2">
@@ -411,6 +433,19 @@ const InventoryPage = () => {
         </Select>
       </div>
 
+      <div className="flex gap-1 mb-3 p-1 bg-muted rounded-lg w-fit">
+        {(['cards', 'table'] as const).map(v => (
+          <button
+            key={v}
+            onClick={() => setView(v)}
+            className={`px-3 py-1.5 text-xs font-bold rounded-md capitalize transition-colors ${view === v ? 'bg-background shadow-mui-1' : 'text-muted-foreground'}`}
+          >
+            {v === 'cards' ? 'Cards' : 'Spreadsheet'}
+          </button>
+        ))}
+      </div>
+
+
 
       {filtered.length > 0 && (
         <div className="flex items-center gap-2 mb-2">
@@ -421,6 +456,73 @@ const InventoryPage = () => {
         </div>
       )}
 
+      {view === 'table' ? (
+      <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-mui-1">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/60">
+            <tr className="text-left">
+              <th className="px-3 py-2.5 font-bold min-w-[200px]">Product</th>
+              <th className="px-3 py-2.5 font-bold min-w-[120px]">Brand</th>
+              <th className="px-3 py-2.5 font-bold min-w-[120px]">Category</th>
+              <th className="px-3 py-2.5 font-bold min-w-[110px]">Size / Type</th>
+              {trackInventory && <th className="px-3 py-2.5 font-bold text-right min-w-[80px]">Stock</th>}
+              <th className="px-3 py-2.5 font-bold text-right min-w-[90px]">Buy</th>
+              <th className="px-3 py-2.5 font-bold text-right min-w-[90px]">Sell</th>
+              <th className="px-3 py-2.5 font-bold text-right min-w-[90px]">Profit</th>
+              <th className="px-3 py-2.5 font-bold text-right min-w-[90px]">Units Sold</th>
+              <th className="px-3 py-2.5 font-bold text-right min-w-[110px]">Total Sales</th>
+              <th className="px-3 py-2.5 font-bold text-right min-w-[100px]">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.slice(0, visibleCount).map(p => {
+              const s = statsFor(p.name);
+              return (
+                <tr key={p.id} className="border-t border-border hover:bg-muted/30">
+                  <td className="px-3 py-2.5 font-semibold break-words">{p.name}</td>
+                  <td className="px-3 py-2.5 break-words">{p.brand || '—'}</td>
+                  <td className="px-3 py-2.5 break-words">{p.category || '—'}</td>
+                  <td className="px-3 py-2.5 break-words">{[p.size_value, p.package_type].filter(Boolean).join(' · ') || '—'}</td>
+                  {trackInventory && <td className="px-3 py-2.5 text-right font-bold">{p.stock ?? 0}</td>}
+                  <td className="px-3 py-2.5 text-right">{peso(p.buying_price)}</td>
+                  <td className="px-3 py-2.5 text-right">{peso(p.selling_price)}</td>
+                  <td className="px-3 py-2.5 text-right text-success font-semibold">{peso(p.selling_price - p.buying_price)}</td>
+                  <td className="px-3 py-2.5 text-right font-bold">{s.qty}</td>
+                  <td className="px-3 py-2.5 text-right font-bold">{peso(s.revenue)}</td>
+                  <td className="px-3 py-2.5">
+                    <div className="flex justify-end gap-1">
+                      <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => startEdit(p)}><Pencil className="w-3.5 h-3.5" /></Button>
+                      <Button size="sm" variant="ghost" className="h-8 w-8 p-0" onClick={() => handleDuplicate(p)}><Copy className="w-3.5 h-3.5" /></Button>
+                      <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={() => setDeleteTarget(p)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {filtered.length === 0 && (
+              <tr><td colSpan={11} className="px-3 py-6 text-center text-muted-foreground">No products</td></tr>
+            )}
+          </tbody>
+          {filtered.length > 0 && (
+            <tfoot className="bg-muted/60">
+              <tr className="border-t border-border font-bold">
+                <td className="px-3 py-2.5" colSpan={trackInventory ? 8 : 7}>Totals (shown)</td>
+                <td className="px-3 py-2.5 text-right">{filtered.slice(0, visibleCount).reduce((s, p) => s + statsFor(p.name).qty, 0)}</td>
+                <td className="px-3 py-2.5 text-right">{peso(filtered.slice(0, visibleCount).reduce((s, p) => s + statsFor(p.name).revenue, 0))}</td>
+                <td />
+              </tr>
+            </tfoot>
+          )}
+        </table>
+        {filtered.length > visibleCount && (
+          <div className="p-3 flex justify-center">
+            <Button variant="outline" size="sm" onClick={() => setVisibleCount(c => c + PAGE_SIZE)}>
+              Load more ({filtered.length - visibleCount} remaining)
+            </Button>
+          </div>
+        )}
+      </div>
+      ) : (
       <div className="space-y-2">
         {products.length === 0 && <p className="text-center text-muted-foreground py-8">No products yet. Tap "Add" to start!</p>}
         {filtered.length === 0 && products.length > 0 && <p className="text-center text-muted-foreground py-4">No matching products</p>}
@@ -509,6 +611,8 @@ const InventoryPage = () => {
           </div>
         )}
       </div>
+      )}
+
 
       {showForm && (
         <div className="fixed inset-0 z-50 bg-foreground/40 flex items-center justify-center p-4" onClick={() => setShowForm(false)}>
