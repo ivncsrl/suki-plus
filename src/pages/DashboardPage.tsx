@@ -210,19 +210,8 @@ const DashboardPage = () => {
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <button onClick={() => navigate('/pos')} className="bg-primary text-primary-foreground rounded-xl p-4 text-left active:scale-95 transition-transform shadow-mui-1 hover:shadow-mui-2">
-          <ShoppingCart className="w-6 h-6 mb-1" />
-          <span className="font-bold text-sm block">New Sale</span>
-          <span className="text-xs opacity-80">Open POS</span>
-        </button>
-        <button onClick={() => navigate('/inventory')} className="bg-secondary text-secondary-foreground rounded-xl p-4 text-left active:scale-95 transition-transform shadow-mui-1 hover:shadow-mui-2">
-          <Package className="w-6 h-6 mb-1" />
-          <span className="font-bold text-sm block">Inventory</span>
-          <span className="text-xs opacity-80">{data.totalProducts} products</span>
-        </button>
-      </div>
+
+
 
       {/* This Week dashboard */}
       <div className="bg-card rounded-xl border border-border p-4 mb-4 shadow-mui-1">
