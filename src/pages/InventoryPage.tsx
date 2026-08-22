@@ -86,6 +86,28 @@ const InventoryPage = () => {
   const [showTrash, setShowTrash] = useState(false);
   const [trash, setTrash] = useState<Array<Product & { deleted_at: string }>>([]);
   const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<(Product & { deleted_at: string }) | null>(null);
+  const [view, setView] = useState<'cards' | 'table'>('cards');
+  const [salesByName, setSalesByName] = useState<Record<string, { qty: number; revenue: number }>>({});
+
+  useEffect(() => {
+    if (!user || view !== 'table' || Object.keys(salesByName).length) return;
+    (async () => {
+      const { data } = await supabase.rpc('get_best_sellers');
+      const map: Record<string, { qty: number; revenue: number }> = {};
+      (data || []).forEach((r: any) => {
+        map[r.name] = { qty: Number(r.quantity) || 0, revenue: Number(r.revenue) || 0 };
+      });
+      setSalesByName(map);
+    })();
+  }, [user, view, salesByName]);
+
+  const statsFor = useCallback((name: string) => {
+    let qty = 0, revenue = 0;
+    Object.entries(salesByName).forEach(([k, v]) => {
+      if (k === name || k.startsWith(name + ' - ')) { qty += v.qty; revenue += v.revenue; }
+    });
+    return { qty, revenue };
+  }, [salesByName]);
 
   const load = useCallback(async () => {
     if (!user) return;
