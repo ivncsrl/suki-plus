@@ -259,7 +259,16 @@ const POSPage = () => {
 
           {cart.length > 0 && (
             <div className="bg-card rounded-2xl border border-border p-4 animate-fade-in">
-              <label className="text-sm font-bold mb-1 block">Amount Paid</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-sm font-bold">Amount Paid</label>
+                <button
+                  type="button"
+                  onClick={() => setPaid(String(total))}
+                  className="text-xs font-bold text-primary hover:underline active:scale-95 transition-transform"
+                >
+                  Pay Exact Amount
+                </button>
+              </div>
               <Input type="number" inputMode="decimal" placeholder="0.00" value={paid} onChange={e => setPaid(e.target.value)} className="h-12 text-lg font-bold bg-background mb-2" />
               {paidNum > 0 && (
                 <div className={`text-center text-lg font-extrabold ${change >= 0 ? 'text-success' : 'text-destructive'}`}>
