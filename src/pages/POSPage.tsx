@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { Search, Plus, Minus, Trash2, CheckCircle, X, Package } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, CheckCircle, X, Package, Banknote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
@@ -259,25 +259,25 @@ const POSPage = () => {
 
           {cart.length > 0 && (
             <div className="bg-card rounded-2xl border border-border p-4 animate-fade-in">
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-sm font-bold">Amount Paid</label>
-                <button
-                  type="button"
-                  onClick={() => setPaid(String(total))}
-                  className="text-xs font-bold text-primary hover:underline active:scale-95 transition-transform"
-                >
-                  Pay Exact Amount
-                </button>
-              </div>
+              <label className="block text-sm font-bold mb-1">Amount Paid</label>
               <Input type="number" inputMode="decimal" placeholder="0.00" value={paid} onChange={e => setPaid(e.target.value)} className="h-12 text-lg font-bold bg-background mb-2" />
               {paidNum > 0 && (
                 <div className={`text-center text-lg font-extrabold ${change >= 0 ? 'text-success' : 'text-destructive'}`}>
                   Change: {peso(Math.max(0, change))}
                 </div>
               )}
-              <Button onClick={checkout} disabled={paidNum < total || processing} className="w-full h-12 mt-2 text-base font-bold">
-                <CheckCircle className="w-5 h-5 mr-1" /> {processing ? 'Processing...' : 'Complete Sale'}
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-2 mt-2">
+                <Button
+                  type="button"
+                  onClick={() => setPaid(String(total))}
+                  className="flex-1 h-12 text-sm font-bold bg-[hsl(var(--success))] text-[hsl(var(--success-foreground))] shadow-mui-1 hover:bg-[hsl(var(--success)/0.9)] hover:shadow-mui-2 active:scale-[0.99]"
+                >
+                  <Banknote className="w-5 h-5" /> Pay Exact Amount
+                </Button>
+                <Button onClick={checkout} disabled={paidNum < total || processing} className="flex-[1.6] h-12 text-base font-bold">
+                  <CheckCircle className="w-5 h-5" /> {processing ? 'Processing...' : 'Complete Sale'}
+                </Button>
+              </div>
             </div>
           )}
         </aside>
