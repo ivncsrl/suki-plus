@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796030379030,
+      "tag": "0000_allow_product_delete_restore_history",
+      "breakpoints": true
+    }
+  ]
+}
