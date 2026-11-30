@@ -1,0 +1,3 @@
+- [ ] Expand the product-history rule to allow delete and restore events.
+- [ ] Remove GCash from app navigation and routing; preserve saved GCash data.
+- [ ] Verify the updated inventory deletion flow and app navigation.
